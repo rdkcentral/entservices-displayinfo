@@ -64,8 +64,8 @@ namespace Plugin {
                     }
 
                     drmModeFreeResources(drmResources);
+                    close(drmFd);
                 }
-                close(drmFd);
             }
 
             bool IsConnected() { return _connected; }
