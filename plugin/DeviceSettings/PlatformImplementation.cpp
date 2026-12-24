@@ -242,8 +242,7 @@ public:
     // -------------------------------------------------------------------------
     Core::hresult Configure(PluginHost::IShell* service) override
     {
-        DSHelper::Open(service, "DisplayInfo");
-        return Core::ERROR_NONE;
+        return DSHelper::Open(service, "DisplayInfo");
     }
 
     // -------------------------------------------------------------------------

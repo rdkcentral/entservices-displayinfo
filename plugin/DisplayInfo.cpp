@@ -66,8 +66,14 @@ namespace Plugin {
 
             Exchange::IConfiguration* configConnection = _connectionProperties->QueryInterface<Exchange::IConfiguration>();
             if (configConnection != nullptr) {
-                configConnection->Configure(service);
+                const uint32_t result = configConnection->Configure(service);
                 configConnection->Release();
+
+                if (result != Core::ERROR_NONE) {
+                    message = _T("DisplayInfo could not be configured");
+                }
+            } else {
+                message = _T("DisplayInfo implementation did not provide a configuration interface");
             }
 
             _graphicsProperties = _connectionProperties->QueryInterface<Exchange::IGraphicsProperties>();
