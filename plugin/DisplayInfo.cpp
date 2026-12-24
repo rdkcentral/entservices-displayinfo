@@ -102,10 +102,14 @@ namespace Plugin {
         }
 
         if (message.length() == 0) {
-            _service = service;
-            _service->AddRef();
-            _connectionProperties->Register(&_notification);
-            _service->Register(&_notification);
+            const uint32_t result = _connectionProperties->Register(&_notification);
+            if (result == Core::ERROR_NONE) {
+                _service = service;
+                _service->AddRef();
+                service->Register(&_notification);
+            } else {
+                message = _T("DisplayInfo could not register connection observer");
+            }
         }
 
         if (message.length() != 0) {
