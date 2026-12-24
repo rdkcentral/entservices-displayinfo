@@ -465,7 +465,14 @@ namespace Plugin {
 
         Core::hresult Configure(PluginHost::IShell* framework) override
         {
-            _config.FromString(framework->ConfigLine());
+            if (!_config.FromString(framework->ConfigLine())) {
+                LOGERR("DisplayInfo: Invalid Linux backend configuration");
+                return Core::ERROR_GENERAL;
+            }
+            if (Config::GetValue(_config.drmDeviceName).empty()) {
+                LOGERR("DisplayInfo: drmDeviceName is required");
+                return Core::ERROR_GENERAL;
+            }
             
             /* clang-format off */
             _display.reset(new DisplayProperties(Config::GetValue(_config.drmDeviceName)
