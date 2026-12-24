@@ -61,13 +61,18 @@ namespace Plugin {
 
         _connectionProperties = service->Root<Exchange::IConnectionProperties>(_connectionId, 2000, _T("DisplayInfoImplementation"));
         if (_connectionProperties != nullptr) {
-            _connectionProperties->Register(&_notification);
             Exchange::JConnectionProperties::Register(*this, _connectionProperties);
 
             Exchange::IConfiguration* configConnection = _connectionProperties->QueryInterface<Exchange::IConfiguration>();
             if (configConnection != nullptr) {
-                configConnection->Configure(service);
+                const uint32_t result = configConnection->Configure(service);
                 configConnection->Release();
+
+                if (result != Core::ERROR_NONE) {
+                    message = _T("DisplayInfo could not be configured");
+                }
+            } else {
+                message = _T("DisplayInfo implementation did not provide a configuration interface");
             }
 
             _graphicsProperties = _connectionProperties->QueryInterface<Exchange::IGraphicsProperties>();
@@ -99,6 +104,15 @@ namespace Plugin {
             message = _T("DisplayInfo could not be instantiated. Could not acquire ConnectionProperties interface");
         }
 
+        if ((message.length() == 0) && (_connectionProperties != nullptr)) {
+            const uint32_t result = _connectionProperties->Register(&_notification);
+            if (result == Core::ERROR_NONE) {
+                _connectionPropertiesRegistered = true;
+            } else {
+                message = _T("DisplayInfo could not register connection observer");
+            }
+        }
+
         if (message.length() != 0) {
             Deinitialize(service);
         }
@@ -108,13 +122,18 @@ namespace Plugin {
 
     void DisplayInfo::Deinitialize(PluginHost::IShell* service) /* override */
     {
-        ASSERT(service == _service);
+        if (_service != nullptr) {
+            _service->Unregister(&_notification);
+        }
 
-        _service->Unregister(&_notification);
+        ASSERT((_service == nullptr) || (service == _service));
 
         if(_connectionProperties != nullptr) {
-            _connectionProperties->Unregister(&_notification);
-            Exchange::JConnectionProperties::Unregister(*this);
+            if (_displayProperties != nullptr) {
+                Exchange::JDisplayProperties::Unregister(*this);
+                _displayProperties->Release();
+                _displayProperties = nullptr;
+            }
 
             if (_hdrProperties != nullptr) {
                 Exchange::JHDRProperties::Unregister(*this);
@@ -128,11 +147,10 @@ namespace Plugin {
                 _graphicsProperties = nullptr;
             }
 
-            if (_displayProperties != nullptr)
-            {
-                _displayProperties->Release();
-                Exchange::JDisplayProperties::Unregister(*this);
-                _displayProperties = nullptr;
+            Exchange::JConnectionProperties::Unregister(*this);
+            if (_connectionPropertiesRegistered == true) {
+                _connectionProperties->Unregister(&_notification);
+                _connectionPropertiesRegistered = false;
             }
 
             // Stop processing:
@@ -156,8 +174,10 @@ namespace Plugin {
             }
         }
         _connectionId = 0;
-        _service->Release();
-        _service = nullptr;
+        if (_service != nullptr) {
+            _service->Release();
+            _service = nullptr;
+        }
     }
 
     string DisplayInfo::Information() const /* override */

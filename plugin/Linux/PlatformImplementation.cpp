@@ -437,8 +437,12 @@ namespace Plugin {
         {
             _activity.Revoke();
             _eventQueue.Stop();
-            _graphics->Release();
-            _hdr->Release();
+            if (_graphics != nullptr) {
+                _graphics->Release();
+            }
+            if (_hdr != nullptr) {
+                _hdr->Release();
+            }
         }
 
         DisplayInfoImplementation()
@@ -465,7 +469,14 @@ namespace Plugin {
 
         Core::hresult Configure(PluginHost::IShell* framework) override
         {
-            _config.FromString(framework->ConfigLine());
+            if (!_config.FromString(framework->ConfigLine())) {
+                TRACE(Trace::Error, (_T("DisplayInfo: Invalid Linux backend configuration")));
+                return Core::ERROR_GENERAL;
+            }
+            if (Config::GetValue(_config.drmDeviceName).empty()) {
+                TRACE(Trace::Error, (_T("DisplayInfo: drmDeviceName is required")));
+                return Core::ERROR_GENERAL;
+            }
             
             /* clang-format off */
             _display.reset(new DisplayProperties(Config::GetValue(_config.drmDeviceName)

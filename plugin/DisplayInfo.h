@@ -87,6 +87,7 @@ namespace Plugin {
             , _displayProperties(nullptr)
             , _notification(this)
             , _service(nullptr)
+            , _connectionPropertiesRegistered(false)
         {
         }
 
@@ -128,6 +129,7 @@ namespace Plugin {
         Exchange::IDisplayProperties* _displayProperties;
         Core::Sink<Notification> _notification;
         PluginHost::IShell* _service;
+        bool _connectionPropertiesRegistered;
     };
 
 } // namespace Plugin
