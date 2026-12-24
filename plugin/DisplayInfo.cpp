@@ -54,14 +54,10 @@ namespace Plugin {
         ASSERT(_graphicsProperties == nullptr);
         ASSERT(_hdrProperties == nullptr);
 
-        _service = service;
-        _service->AddRef();
-        _service->Register(&_notification);
         _skipURL = static_cast<uint8_t>(service->WebPrefix().length());
 
         _connectionProperties = service->Root<Exchange::IConnectionProperties>(_connectionId, 2000, _T("DisplayInfoImplementation"));
         if (_connectionProperties != nullptr) {
-            _connectionProperties->Register(&_notification);
             Exchange::JConnectionProperties::Register(*this, _connectionProperties);
 
             Exchange::IConfiguration* configConnection = _connectionProperties->QueryInterface<Exchange::IConfiguration>();
@@ -105,6 +101,13 @@ namespace Plugin {
             message = _T("DisplayInfo could not be instantiated. Could not acquire ConnectionProperties interface");
         }
 
+        if (message.length() == 0) {
+            _service = service;
+            _service->AddRef();
+            _connectionProperties->Register(&_notification);
+            _service->Register(&_notification);
+        }
+
         if (message.length() != 0) {
             Deinitialize(service);
         }
@@ -114,9 +117,11 @@ namespace Plugin {
 
     void DisplayInfo::Deinitialize(PluginHost::IShell* service) /* override */
     {
-        ASSERT(service == _service);
+        if (_service != nullptr) {
+            _service->Unregister(&_notification);
+        }
 
-        _service->Unregister(&_notification);
+        ASSERT((_service == nullptr) || (service == _service));
 
         if(_connectionProperties != nullptr) {
             if (_displayProperties != nullptr) {
@@ -138,7 +143,9 @@ namespace Plugin {
             }
 
             Exchange::JConnectionProperties::Unregister(*this);
-            _connectionProperties->Unregister(&_notification);
+            if (_service != nullptr) {
+                _connectionProperties->Unregister(&_notification);
+            }
 
             // Stop processing:
             RPC::IRemoteConnection* connection = service->RemoteConnection(_connectionId);
@@ -161,8 +168,10 @@ namespace Plugin {
             }
         }
         _connectionId = 0;
-        _service->Release();
-        _service = nullptr;
+        if (_service != nullptr) {
+            _service->Release();
+            _service = nullptr;
+        }
     }
 
     string DisplayInfo::Information() const /* override */
