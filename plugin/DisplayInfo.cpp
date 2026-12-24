@@ -119,8 +119,11 @@ namespace Plugin {
         _service->Unregister(&_notification);
 
         if(_connectionProperties != nullptr) {
-            _connectionProperties->Unregister(&_notification);
-            Exchange::JConnectionProperties::Unregister(*this);
+            if (_displayProperties != nullptr) {
+                Exchange::JDisplayProperties::Unregister(*this);
+                _displayProperties->Release();
+                _displayProperties = nullptr;
+            }
 
             if (_hdrProperties != nullptr) {
                 Exchange::JHDRProperties::Unregister(*this);
@@ -134,12 +137,8 @@ namespace Plugin {
                 _graphicsProperties = nullptr;
             }
 
-            if (_displayProperties != nullptr)
-            {
-                _displayProperties->Release();
-                Exchange::JDisplayProperties::Unregister(*this);
-                _displayProperties = nullptr;
-            }
+            Exchange::JConnectionProperties::Unregister(*this);
+            _connectionProperties->Unregister(&_notification);
 
             // Stop processing:
             RPC::IRemoteConnection* connection = service->RemoteConnection(_connectionId);
