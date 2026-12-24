@@ -104,7 +104,7 @@ namespace Plugin {
             message = _T("DisplayInfo could not be instantiated. Could not acquire ConnectionProperties interface");
         }
 
-        if (message.length() == 0) {
+        if ((message.length() == 0) && (_connectionProperties != nullptr)) {
             const uint32_t result = _connectionProperties->Register(&_notification);
             if (result == Core::ERROR_NONE) {
                 _connectionPropertiesRegistered = true;
