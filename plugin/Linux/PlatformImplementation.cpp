@@ -437,8 +437,12 @@ namespace Plugin {
         {
             _activity.Revoke();
             _eventQueue.Stop();
-            _graphics->Release();
-            _hdr->Release();
+            if (_graphics != nullptr) {
+                _graphics->Release();
+            }
+            if (_hdr != nullptr) {
+                _hdr->Release();
+            }
         }
 
         DisplayInfoImplementation()
