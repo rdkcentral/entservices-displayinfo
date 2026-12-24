@@ -54,6 +54,9 @@ namespace Plugin {
         ASSERT(_graphicsProperties == nullptr);
         ASSERT(_hdrProperties == nullptr);
 
+        _service = service;
+        _service->AddRef();
+        _service->Register(&_notification);
         _skipURL = static_cast<uint8_t>(service->WebPrefix().length());
 
         _connectionProperties = service->Root<Exchange::IConnectionProperties>(_connectionId, 2000, _T("DisplayInfoImplementation"));
@@ -104,9 +107,7 @@ namespace Plugin {
         if (message.length() == 0) {
             const uint32_t result = _connectionProperties->Register(&_notification);
             if (result == Core::ERROR_NONE) {
-                _service = service;
-                _service->AddRef();
-                service->Register(&_notification);
+                _connectionPropertiesRegistered = true;
             } else {
                 message = _T("DisplayInfo could not register connection observer");
             }
@@ -147,8 +148,9 @@ namespace Plugin {
             }
 
             Exchange::JConnectionProperties::Unregister(*this);
-            if (_service != nullptr) {
+            if (_connectionPropertiesRegistered == true) {
                 _connectionProperties->Unregister(&_notification);
+                _connectionPropertiesRegistered = false;
             }
 
             // Stop processing:
