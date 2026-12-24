@@ -60,6 +60,8 @@ public:
     }
     ~DisplayInfoImplementation() override
     {
+        vc_tv_register_callback(nullptr, nullptr);
+        _activity.Revoke();
         bcm_host_deinit();
     }
 
