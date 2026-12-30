@@ -112,6 +112,9 @@ namespace Plugin {
                 message = _T("DisplayInfo could not register connection observer");
             }
         }
+         if (message.length() != 0) {
+            Deinitialize(service);
+        }
         return message;
     }
 
