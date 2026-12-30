@@ -78,6 +78,8 @@ namespace Plugin {
          */
         bool Register(std::function<void(const std::string&)>& callback, const std::string& devtype)
         {
+            // Protect the callback list from the socket receive thread.
+            std::lock_guard<std::mutex> lock(_callbacksLock);
             auto found = std::find_if(_callbacks.begin(), _callbacks.end(), [&](CallbackDescriptor& pair){
                 return pair.second == devtype;
             });
@@ -92,16 +94,26 @@ namespace Plugin {
 
         void Unregister(const std::string& devtype) 
         {
+            // Keep callback removal synchronized with socket iteration.
+            std::lock_guard<std::mutex> lock(_callbacksLock);
             _callbacks.erase(std::remove_if(_callbacks.begin(), _callbacks.end(), [&](CallbackDescriptor& pair) {
                 return pair.second == devtype;
-            }));
+            }), _callbacks.end());
+        }
+
+        void Close()
+        {
+            if (Core::SocketDatagram::IsOpen()) {
+                // Stop socket callbacks before clearing the callback state.
+                Core::SocketDatagram::Close(Core::infinite);
+            }
+            std::lock_guard<std::mutex> lock(_callbacksLock);
+            _callbacks.clear();
         }
 
         ~UdevObserverType() override
         {
-            if(Core::SocketDatagram::IsOpen()) {
-                Core::SocketDatagram::Close(Core::infinite);
-            }
+            Close();
         }
 
         void StateChange() override {}
@@ -121,7 +133,13 @@ namespace Plugin {
                 auto data_ptr = reinterpret_cast<char*>(&(dataFrame[data_index]));
                 auto values = GetMessageValues(data_ptr, header->properties_len);
 
-                for (auto& callback : _callbacks) {
+                std::vector<CallbackDescriptor> callbacks;
+                {
+                    // Copy the callbacks so user code is invoked outside the lock.
+                    std::lock_guard<std::mutex> lock(_callbacksLock);
+                    callbacks = _callbacks;
+                }
+                for (auto& callback : callbacks) {
                     if (std::find(values.begin(), values.end(), "DEVTYPE=" + callback.second) != values.end()) {
                         callback.first(callback.second);
                     }
@@ -162,6 +180,7 @@ namespace Plugin {
             return output;
         }
         std::vector<CallbackDescriptor> _callbacks;
+        std::mutex _callbacksLock;
     };
 
     class GraphicsProperties : public Exchange::IGraphicsProperties {
@@ -435,6 +454,8 @@ namespace Plugin {
         DisplayInfoImplementation& operator=(const DisplayInfoImplementation&) = delete;
         ~DisplayInfoImplementation() override
         {
+            // Stop udev callbacks before destroying callback and event-queue members.
+            _udevObserver.Close();
             _activity.Revoke();
             _eventQueue.Stop();
             if (_graphics != nullptr) {
