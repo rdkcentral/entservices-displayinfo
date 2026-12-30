@@ -473,10 +473,6 @@ namespace Plugin {
                 TRACE(Trace::Error, (_T("DisplayInfo: Invalid Linux backend configuration")));
                 return Core::ERROR_GENERAL;
             }
-            if (Config::GetValue(_config.drmDeviceName).empty()) {
-                TRACE(Trace::Error, (_T("DisplayInfo: drmDeviceName is required")));
-                return Core::ERROR_GENERAL;
-            }
             
             /* clang-format off */
             _display.reset(new DisplayProperties(Config::GetValue(_config.drmDeviceName)
