@@ -17,6 +17,8 @@
  * limitations under the License.
  */
 
+#pragma once
+
 #include <stdint.h>
 
 /** @brief returns the total GPU memory available in
