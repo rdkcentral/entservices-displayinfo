@@ -17,8 +17,7 @@
  * limitations under the License.
  */
 
-#ifndef __DRM_KMS_H__
-#define __DRM_KMS_H__
+#pragma once
 
 #include <xf86drm.h>
 #include <xf86drmMode.h>
@@ -135,5 +134,4 @@ void kms_get_plane( int fd, kms_ctx *kms);
 
 #ifdef __cplusplus
 }
-#endif
 #endif

@@ -242,8 +242,7 @@ public:
     // -------------------------------------------------------------------------
     Core::hresult Configure(PluginHost::IShell* service) override
     {
-        DSHelper::Open(service, "DisplayInfo");
-        return Core::ERROR_NONE;
+        return DSHelper::Open(service, "DisplayInfo");
     }
 
     // -------------------------------------------------------------------------
@@ -269,7 +268,10 @@ public:
         {
             auto* vp = DSHelper::AcquireSubInterface<Exchange::IDeviceSettingsVideoPort>();
             if (vp != nullptr) {
-                vp->Register("DisplayInfo", &_DSVideoPortNotification);
+                const Core::hresult result = vp->Register("DisplayInfo", &_DSVideoPortNotification);
+                if (result != Core::ERROR_NONE) {
+                    LOGERR("OnDeviceSettingsActivated: video port notification registration failed: %u", result);
+                }
                 vp->Release();
             } else {
                 LOGERR("OnDeviceSettingsActivated: IDeviceSettingsVideoPort not available");
@@ -278,7 +280,10 @@ public:
         {
             auto* displayHP = DSHelper::AcquireSubInterface<Exchange::IDeviceSettingsDisplay>();
             if (displayHP != nullptr) {
-                displayHP->Register("DisplayInfo", &_DSDisplayHDMIHotPlugNotification);
+                const Core::hresult result = displayHP->Register("DisplayInfo", &_DSDisplayHDMIHotPlugNotification);
+                if (result != Core::ERROR_NONE) {
+                    LOGERR("OnDeviceSettingsActivated: display notification registration failed: %u", result);
+                }
                 displayHP->Release();
             } else {
                 LOGERR("OnDeviceSettingsActivated: IDeviceSettingsDisplay not available");
@@ -990,12 +995,16 @@ public:
     Core::hresult TVCapabilities(IHDRIterator*& type /* out */) const override
     {
         int32_t capabilities = 0;
+        Core::hresult result = Core::ERROR_NONE;
 
         if (IsDisplayAccessible()) {
             auto* vp = AcquireSubInterface<Exchange::IDeviceSettingsVideoPort>();
             if (vp != nullptr) {
-                vp->GetTVHDRCapabilities(DSHelper::getCachedVideoPortHandle(DSHelper::getDefaultVideoPortName()), capabilities);
+                result = vp->GetTVHDRCapabilities(DSHelper::getCachedVideoPortHandle(DSHelper::getDefaultVideoPortName()), capabilities);
                 vp->Release();
+                if (result != Core::ERROR_NONE) {
+                    return result;
+                }
             }
         }
 
@@ -1037,12 +1046,16 @@ public:
     {
         type = IHDRProperties::HDRType::HDR_OFF;
         bool isHdr = false;
+        Core::hresult result = Core::ERROR_NONE;
 
         if (IsDisplayAccessible()) {
             auto* vp = AcquireSubInterface<Exchange::IDeviceSettingsVideoPort>();
             if (vp != nullptr) {
-                vp->IsVideoPortOutputHDR(DSHelper::getCachedVideoPortHandle(DSHelper::getDefaultVideoPortName()), isHdr);
+                result = vp->IsVideoPortOutputHDR(DSHelper::getCachedVideoPortHandle(DSHelper::getDefaultVideoPortName()), isHdr);
                 vp->Release();
+                if (result != Core::ERROR_NONE) {
+                    return result;
+                }
             }
         }
 

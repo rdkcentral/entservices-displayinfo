@@ -21,6 +21,10 @@ cmake_minimum_required(VERSION 3.3)
 
 find_package(WPEFramework)
 
+if(NOT DEFINED CXX_STD OR CXX_STD STREQUAL "")
+    set(CXX_STD 11)
+endif()
+
 project_version(1.0.0)
 set(PLUGIN_NAME DisplayInfo)
 set(MODULE_NAME ${NAMESPACE}${PROJECT_NAME})
@@ -49,7 +53,7 @@ add_library(${MODULE_NAME} SHARED
     Module.cpp)
 
 set_target_properties(${MODULE_NAME} PROPERTIES
-        CXX_STANDARD 11
+        CXX_STANDARD ${CXX_STD}
         CXX_STANDARD_REQUIRED YES)
 
 target_compile_definitions(${MODULE_NAME} PRIVATE MODULE_NAME=Plugin_${PLUGIN_NAME})
