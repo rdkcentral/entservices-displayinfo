@@ -54,7 +54,7 @@ static uint64_t parseLine(const char * line)
     {
 
         str = str.substr(begin, end);
-        val = strtoul(str.c_str(), NULL, 10);
+        val = strtoul(str.c_str(), nullptr, 10);
 
     }
     else
@@ -69,7 +69,7 @@ static uint64_t getMemInfo(const char * param)
 {
     FILE *meminfoFile = fopen(MEM_PROCFS, "r");
     uint64_t memVal = 0;
-    if (NULL == meminfoFile)
+    if (nullptr == meminfoFile)
     {
         cout << "Failed to open " << MEM_PROCFS << ", error: " << strerror(errno) << endl;
     }
@@ -104,8 +104,8 @@ static void getPrimaryPlane(int drm_fd, kms_ctx *kms, drmModePlane **plane)
 static void getGraphicSize(uint32_t &w, uint32_t &h)
 {
     int drm_fd;
-    kms_ctx *kms = NULL;
-    drmModePlane *plane = NULL;
+    kms_ctx *kms = nullptr;
+    drmModePlane *plane = nullptr;
     int trytimes = 0;
 
     do {
