@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include "../../Module.h"
 #include <string>
 #include <iostream>
 #include <vector>
@@ -26,6 +27,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include "kms.h"
+#include "UtilsLogging.h"
 
 #define MEM_PROCFS "/proc/meminfo"
 #define TOTAL_MEM_PARAM_STR  "MemTotal:"
@@ -59,7 +61,7 @@ static uint64_t parseLine(const char * line)
     }
     else
     {
-        cout << "Failed to parse: " << line << endl;
+        LOGERR("Failed to parse: %s", line);
     }
 
     return val;
@@ -71,7 +73,7 @@ static uint64_t getMemInfo(const char * param)
     uint64_t memVal = 0;
     if (nullptr == meminfoFile)
     {
-        cout << "Failed to open " << MEM_PROCFS << ", error: " << strerror(errno) << endl;
+        LOGERR("Failed to open %s, error: %s", MEM_PROCFS, strerror(errno));
     }
     else
     {
@@ -95,10 +97,10 @@ static uint64_t getMemInfo(const char * param)
 static void getPrimaryPlane(int drm_fd, kms_ctx *kms, drmModePlane **plane)
 {
     kms_get_plane(drm_fd, kms);
-    cout << "Primary Plane ID : "<< kms->primary_plane_id << endl;
+    LOGINFO("Primary Plane ID: %u", kms->primary_plane_id);
     *plane = drmModeGetPlane(drm_fd, kms->primary_plane_id );
     if(*plane)
-        printf("fb id : %d\n", (*plane)->fb_id);
+        LOGINFO("fb id: %u", (*plane)->fb_id);
 }
 
 static void getGraphicSize(uint32_t &w, uint32_t &h)
@@ -115,14 +117,14 @@ static void getGraphicSize(uint32_t &w, uint32_t &h)
         /* Setup KMS */
         kms = kms_setup(drm_fd);
         if(!kms || !kms->crtc ) {
-            cout << "kms_setup fail" << endl;
+            LOGERR("kms_setup fail");
             break;
         }
 
         /* Get primary buffer */
         getPrimaryPlane(drm_fd, kms, &plane);
         if( !plane) {
-            cout << "fail to getPrimaryPlane" << endl;
+            LOGERR("fail to getPrimaryPlane");
             break;
         }
 
@@ -132,7 +134,7 @@ static void getGraphicSize(uint32_t &w, uint32_t &h)
             getPrimaryPlane(drm_fd, kms, &plane);
             fb = drmModeGetFB(drm_fd, plane->fb_id);
             if (trytimes++ > 100) {
-                cout << "fail to getPrimaryPlane" << endl;
+                LOGERR("fail to getPrimaryPlane");
                 break;
             }
         }
@@ -152,8 +154,8 @@ static void getGraphicSize(uint32_t &w, uint32_t &h)
         free(kms);
     }
 
-    cout << "[getGraphicSize] width : " << w << endl;
-    cout << "[getGraphicSize] height : " << h << endl;
+    LOGINFO("[getGraphicSize] width: %u", w);
+    LOGINFO("[getGraphicSize] height: %u", h);
     if(drm_fd >= 0){
         close(drm_fd);
     }
